@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kvarnen – tre i rad i ett av världens äldsta brädspel</title>
+<meta name="description" content="Kvarnen (nine men’s morris): lägg ut nio pjäser, flytta och få tre i rad. Lär dig reglerna steg för steg och spela mot Kotten eller en kompis. Ett spel från Romarriket och vikingatiden, för åk 4–9. Fungerar offline.">
+<meta name="skolappar:version" content="1">
+<meta name="skolappar:updated" content="2026-12-08">
+<link rel="canonical" href="https://kvarnen.skolappar.org/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:url" content="https://kvarnen.skolappar.org/">
+<meta property="og:title" content="Kvarnen – tre i rad i ett av världens äldsta brädspel">
+<meta property="og:description" content="Lägg ut nio pjäser, flytta och få tre i rad – en kvarn! Ett av världens äldsta brädspel, från Romarriket och vikingatiden.">
+<meta property="og:image" content="https://kvarnen.skolappar.org/delningsbild.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3e7cf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="stil.css">
+<style>:root{--bg:#f3e7cf;--ink:#3f3a34;--muted:#7a6c55;--accent:#c9822b;--gron:#4f9a7c;--lank:#8a4d12;--linje:#5a3a1c;--mal:#2f6fd1;--senast:#6a4a2a;--ljus0:#fffbf2;--ljus1:#d8c8a4;--mork0:#7a5236;--mork1:#2e1c10}</style>
+</head>
+<body>
+<div id="app">
+<section id="vy-start" class="vy aktiv"><div class="start-inner">
+  <div class="start-topp">
+    <canvas class="kotten" width="208" height="208" aria-hidden="true"></canvas>
+    <div><p class="serie">Världens spel</p><h1>Kvarnen</h1><p class="ingress">Lägg ut nio pjäser, flytta dem och få tre i rad – en kvarn! Ett av världens äldsta brädspel.</p></div>
+  </div>
+  <nav class="meny" aria-label="Meny">
+    <button class="stor gron" data-g="lar">Lär dig<span>Regel för regel, med Kotten</span></button>
+    <button class="stor" data-g="kotten">Spela mot Kotten<span>Snäll, Klurig eller Mästare</span></button>
+    <button class="stor" data-g="tva">Två spelare<span>Turas om på samma skärm</span></button>
+    <button class="stor" data-g="ursprung">Var kommer spelet ifrån?<span>Romarriket, vikingarna och medeltiden</span></button>
+  </nav>
+  <div class="bild-rad" id="start-bild"></div>
+  <details class="vuxen">
+    <summary>För dig som är vuxen</summary>
+    <p>Kvarnen är ett strategispel för två. Man lägger ut pjäser, flyttar dem och försöker få tre i rad. Barnet tränar mönster, planering och att tänka två drag framåt.</p><p>Spelet har spelats i Europa åtminstone sedan Romarriket och finns på vikingatida fynd. I appen lär sig barnet reglerna steg för steg och spelar sedan mot Kotten (tre nivåer) eller mot en kompis på samma skärm.</p>
+    <p>Inga konton, ingen reklam och inget skickas någonstans. Appen fungerar offline efter första besöket.</p>
+    <p><a href="larare.html">Lärarsidan: regler, Lgr22 och källor</a></p>
+  </details>
+  <p class="version">Version 1 · uppdaterad 2026-12-08</p>
+</div></section>
+<section id="vy-spel" class="vy"></section>
+<section id="vy-ursprung" class="vy"><div class="ursprung-inner">
+  <div class="ursprung-topp"><button class="tillbaka" data-g="start">‹ Meny</button><h2>Var kommer spelet ifrån?</h2></div>
+  <div id="ursprung-innehall"></div>
+</div></section>
+</div>
+<script src="kotten.js"></script>
+<script src="sma-ljud.js"></script>
+<script src="karta.js"></script>
+<script src="ai.js"></script>
+<script src="ram.js"></script>
+<script src="kvarn-motor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
