@@ -179,3 +179,10 @@ details.vuxen a { color: var(--lank); font-weight: 700; }
 .tl-etikett { font-size: 11px; font-weight: 800; fill: #3f3a34; }
 .kallor { font-size: 15px; color: var(--muted); }
 .kallor a { color: var(--lank); }
+
+/* ---------- Kotten's corner ----------
+   On skolappar.org Kotten, Skolappar's home button, floats at the top left. The 80 × 80 px there
+   (inside the safe edges) stay empty on every screen: top rows are at least 80 px tall and start
+   88 px in, screens without a top row start 80 px down. */
+.start-inner, .ursprung-inner { padding-top: calc(80px + env(safe-area-inset-top)); }
+.spel-topp { min-height: calc(80px + env(safe-area-inset-top)); padding-left: calc(88px + env(safe-area-inset-left)); }
