@@ -384,13 +384,19 @@
   }
 
   /* ---------------- taps ---------------- */
+  /* A tap is for the nearest point within half a step of the board (0.5) or TRYCK_PX on the
+     screen, whichever is larger: a child's fingertip needs about 44 px even where the points sit
+     closer (Fanorona on a phone). The nearest point wins, so two points never share a spot and a
+     tap between two points never goes to a third one further away. */
+  var TRYCK_PX = 24;
   function punktVid(ev) {
     var pt = svg.createSVGPoint();
     pt.x = ev.clientX; pt.y = ev.clientY;
     var ctm = svg.getScreenCTM();
     if (!ctm) return -1;
     var p = pt.matrixTransform(ctm.inverse());
-    var best = -1, bd = 0.5 * 0.5;
+    var r = Math.max(0.5, TRYCK_PX / (Math.sqrt(ctm.a * ctm.a + ctm.b * ctm.b) || 1));
+    var best = -1, bd = r * r;
     for (var i = 0; i < geo.points.length; i++) {
       var c = xy(i), dx = c[0] - p.x, dy = c[1] - p.y, d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = i; }
@@ -756,6 +762,11 @@
       },
       legal: function () { return G.cands.map(function (m) { return m.path.slice(); }); },
       click: function (p) { return klick(p); },
+      /* the point a tap at (x, y) on the screen is for, -1 for none */
+      hit: function (x, y) {
+        var e = document.elementFromPoint(x, y);
+        return e && e.closest('#brade') ? punktVid({ clientX: x, clientY: y }) : -1;
+      },
       klar: function () { klarHar(); return this.state(); },
       play: function (path) {
         for (var i = 0; i < path.length; i++) if (!klick(path[i])) return false;
