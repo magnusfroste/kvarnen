@@ -40,7 +40,7 @@
     screen: 'start', mode: null, level: 'snall', s: null,
     cands: [], prefix: [], disp: null, ids: null, nextId: 1,
     busy: false, over: null, last: null, fast: false,
-    tut: null, games: 0, factIx: 0, rotated: false
+    tut: null, games: 0, factIx: 0, rotated: false, gen: 0
   };
   var svg, gLines, gMarks, gPieces, gHints, pieceEls = {};
 
@@ -49,6 +49,34 @@
     return p === 1 ? 'Du' : 'Kotten';
   }
   function pjasOrd(n) { return n === 1 ? cfg.ord.en : cfg.ord.flera; }
+
+  /* ---------------- dubbeltryck ----------------
+     Ett andra tryck på samma punkt (eller samma ställe utanför brädet) inom 450 ms räknas inte:
+     en sten som lyfts och genast släpps, ett drag som görs två gånger, en knapp som dyker upp
+     under fingret. Tryck på brädet medan Kotten drar räknas inte heller. När brädet eller en
+     ruta ändras av sig själv (Kotten har dragit, slutrutan kommer, brädet vänds) räknas inga
+     tryck alls på 450 ms – sparr(). */
+  var SPARR = 450, sparrTill = 0, senastTryck = null, stoppaKlick = false;
+  function sparr(ms) { sparrTill = Date.now() + (ms || SPARR); }
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('button, #brade');
+    if (!t) return;
+    var nu = Date.now(), punkt = t.id === 'brade' ? punktVid(e) : null, f = senastTryck;
+    var igen = f && nu - f.t < SPARR && (punkt !== null && f.punkt !== null ? punkt === f.punkt :
+      Math.abs(e.clientX - f.x) < 40 && Math.abs(e.clientY - f.y) < 40);
+    if (nu < sparrTill || igen || (G.busy && punkt !== null)) {
+      stoppaKlick = true;
+      e.stopImmediatePropagation(); e.preventDefault();
+      return;
+    }
+    stoppaKlick = false;
+    senastTryck = { t: nu, x: e.clientX, y: e.clientY, punkt: punkt };
+  }, true);
+  document.addEventListener('click', function (e) {
+    var stopp = stoppaKlick;
+    stoppaKlick = false;
+    if (stopp && e.detail) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
 
   /* ---------------- screens ---------------- */
   function visa(id) {
@@ -122,7 +150,7 @@
     /* stand the board up only when that makes it clearly bigger */
     var bw = geo.w + 1.24, bh = geo.h + 1.24;
     var rot = !!geo.rotateInPortrait && Math.min(r.width / bh, r.height / bw) > 1.15 * Math.min(r.width / bw, r.height / bh);
-    if (rot !== G.rotated) { G.rotated = rot; ritaLinjer(); ritaAllt(); }
+    if (rot !== G.rotated) { G.rotated = rot; ritaLinjer(); ritaAllt(); sparr(); }
     var land = window.matchMedia && window.matchMedia('(min-aspect-ratio: 1/1)').matches;
     if (land) return;
     var vb = svg.viewBox.baseVal, asp = vb.width / vb.height;
@@ -255,6 +283,7 @@
   }
 
   function startaSpel(mode, level) {
+    G.gen++;
     stangRutor();
     G.mode = mode; G.level = level || G.level; G.over = null; G.last = null; G.tut = null; G.busy = false;
     $('lektion-knappar').hidden = true;
@@ -275,7 +304,8 @@
       G.busy = true;
       prata(cfg.text.kottenTanker || 'Hmm … jag tänker.', 'tanker');
       ritaMarkeringar();
-      setTimeout(kottenDrar, tid(550));
+      var gen = G.gen;
+      setTimeout(function () { if (gen === G.gen) kottenDrar(); }, tid(550));
     } else {
       prata(uppmaning(), '');
       ritaMarkeringar();
@@ -295,6 +325,7 @@
     spelaDrag(m, function () {
       var sagt = m.takes ? (cfg.text.kottenTog || 'Jag tog en!') : (cfg.text.dinTur || 'Din tur!');
       G.busy = false;
+      sparr();
       efterDrag();
       if (!G.over && m.takes) prata(sagt + ' ' + uppmaning(), '');
     });
@@ -302,6 +333,7 @@
 
   /* play all steps of a move with small pauses, then commit */
   function spelaDrag(m, klar) {
+    var gen = G.gen;
     G.busy = true;
     G.disp = G.s.board.slice();
     nollstallPjaser();
@@ -309,6 +341,7 @@
     ritaMarkeringar();
     var i = 0;
     function steg() {
+      if (gen !== G.gen) return;   /* ett nytt spel har börjat */
       if (i >= m.steps.length) {
         G.last = lastOf(m);
         G.s = E.apply(G.s, m);
@@ -346,7 +379,8 @@
     $('klar').hidden = true;
     G.disp = G.s.board.slice();
     if (G.tut) { lektionKoll(m, fore); return; }
-    setTimeout(function () { ritaAllt(); efterDrag(); }, tid(260));
+    var gen = G.gen;
+    setTimeout(function () { if (gen === G.gen) { ritaAllt(); efterDrag(); } }, tid(260));
   }
 
   /* ---------------- taps ---------------- */
@@ -452,18 +486,20 @@
     if (r.winner === 0) { rubrik = 'Oavgjort!'; text = r.reason || 'Ingen vann den här gången.'; }
     else if (G.mode === 'tva') { rubrik = cfg.namn[r.winner] + 'a ' + cfg.ord.flera + ' vann!'; text = r.reason || ''; }
     else if (r.winner === 1) { rubrik = 'Du vann!'; text = (r.reason ? r.reason + ' ' : '') + 'Kotten bugar: bra spelat!'; ljud('stjarna'); }
-    else { rubrik = 'Kotten vann den här gången.'; text = (r.reason ? r.reason + ' ' : '') + 'Vill du försöka igen? Prova en snällare Kotten om det var svårt.'; }
+    else { rubrik = 'Kotten vann den här gången.'; text = (r.reason ? r.reason + ' ' : '') + 'Vill du försöka igen?' + (G.level !== 'snall' ? ' Prova en snällare Kotten om det var svårt.' : ''); }
     rapport('round', G.mode === 'kotten' ? (r.winner === 1 ? 1 : 0) : 1);
     prata(rubrik, r.winner === 1 || G.mode === 'tva' ? 'glad' : '');
     $('slut-rubrik').textContent = rubrik;
     $('slut-text').textContent = text;
     var f = cfg.ursprung.fakta[G.factIx++ % cfg.ursprung.fakta.length];
     $('slut-fakta').textContent = f.text;
-    setTimeout(function () { $('slut').hidden = false; }, tid(700));
+    var gen = G.gen;
+    setTimeout(function () { if (gen === G.gen) { $('slut').hidden = false; sparr(); } }, tid(700));
   }
 
   /* ---------------- tutorial ---------------- */
   function startaLektion(i) {
+    G.gen++;
     stangRutor();
     G.mode = 'lar'; G.over = null; G.last = null; G.busy = false;
     visa('spel');
@@ -606,7 +642,7 @@
     h += '</div><p class="liten-text">Du har de ljusa ' + cfg.ord.flera + 'na och börjar.</p><button class="stor" id="niva-stang">Tillbaka</button></div>';
     nivaR.innerHTML = h;
 
-    $('till-meny').onclick = function () { ljud('knapp'); G.tut = null; G.busy = false; stangRutor(); visa('start'); };
+    $('till-meny').onclick = function () { ljud('knapp'); G.gen++; G.tut = null; G.busy = false; stangRutor(); visa('start'); };
     $('borja-om').onclick = function () {
       ljud('knapp');
       if (G.busy) return;
